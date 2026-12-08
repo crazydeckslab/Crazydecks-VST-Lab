@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 project(ADSR_Crazydecks_Lab VERSION 1.0.0)
 
 # Install JUCE, then configure with -DJUCE_DIR=/path/to/JUCE
-find_package(JUCE CONFIG REQUIRED)
+add_subdirectory(JUCE)
 
 juce_add_plugin(ADSR
     COMPANY_NAME "Crazydecks Lab"
