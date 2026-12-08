@@ -11,8 +11,34 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - name: Test Windows Build Environment
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Steinberg example
         run: |
-          echo Crazydecks Development Lab
-          cmake --version
-          git --version
+          git clone --depth 1 https://github.com/steinbergmedia/vst3_example_plugin_hello_world.git
+
+      - name: Configure VST3
+        run: |
+          cmake -S vst3_example_plugin_hello_world -B build -A x64
+
+      - name: Compile VST3
+        run: |
+          cmake --build build --config Release
+
+      - name: Package plugin
+        shell: pwsh
+        run: |
+          $plugin = Get-ChildItem build -Recurse -Directory -Filter "HelloWorld.vst3" | Select-Object -First 1
+
+          if (-not $plugin) {
+            throw "VST3 plugin was not found!"
+          }
+
+          Compress-Archive -Path $plugin.FullName -DestinationPath "Crazydecks-TestPlugin.zip" -Force
+
+      - name: Upload compiled VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crazydecks-TestPlugin
+          path: Crazydecks-TestPlugin.zip
