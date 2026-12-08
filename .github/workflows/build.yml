@@ -22,10 +22,8 @@ jobs:
           repository: juce-framework/JUCE
           path: JUCE
 
-      - name: Configure CMake
-        run: >
-          cmake -S . -B build -A x64
-          -DJUCE_DIR="${{ github.workspace }}/JUCE/extras/Build/CMake"
+      -  name: Configure CMake
+        run: cmake -S . -B build -A x64
 
       - name: Build VST3
         run: cmake --build build --config Release
