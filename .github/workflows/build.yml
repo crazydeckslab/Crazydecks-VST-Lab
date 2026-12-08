@@ -31,10 +31,37 @@ jobs:
         with:
           name: Crazydecks-ADSR-VST3
           path: build/ADSR_artefacts/Release/VST3/ADSR.vst3
-          if-no-files-found: error
+          if-no-files-name: Build Crazydecks Lab ADSR VST3
 
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
+jobs:
+  build:
+    runs-on: windows-latest
 
-6. Click Commit changes and confirm.
+    steps:
+      - name: Checkout ADSR source
+        uses: actions/checkout@v4
 
-If GitHub refuses to save it, tell me the exact error message you're getting. Don't keep changing other files yet.
+      - name: Download JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          path: JUCE
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64
+
+      - name: Build VST3
+        run: cmake --build build --config Release
+
+      - name: Upload compiled VST3
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crazydecks-ADSR-VST3
+          path: build/ADSR_artefacts/Release/VST3/ADSR.vst3
+          if-no-files-found: errorfound: error
