@@ -37,6 +37,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ADSRAudioProcessor::createPa
     p.push_back(std::make_unique<AudioParameterFloat>(
         ParameterID{"release", 1}, "Release",
         NormalisableRange<float>(minTimeMs, maxTimeMs, 1.0f, 0.35f), 250.0f, " ms"));
+    // Trigger threshold remains an internal parameter; v0.2.0 exposes only four knobs.
     p.push_back(std::make_unique<AudioParameterFloat>(
         ParameterID{"threshold", 1}, "Trigger",
         NormalisableRange<float>(-60.0f, 0.0f, 0.1f), -30.0f, " dB"));
@@ -83,7 +84,6 @@ void ADSRAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
         for (int ch = 0; ch < channels; ++ch)
             detector = juce::jmax(detector, std::abs(buffer.getReadPointer(ch)[i]));
 
-        // Light smoothing prevents single-sample zero crossings from retriggering the gate.
         const float smooth = detector > previousDetector
             ? 0.65f * detector + 0.35f * previousDetector
             : 0.18f * detector + 0.82f * previousDetector;
@@ -97,16 +97,10 @@ void ADSRAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
 
         switch (stage)
         {
-            case Stage::idle:
-                currentLevel = 0.0;
-                break;
+            case Stage::idle: currentLevel = 0.0; break;
             case Stage::attack:
                 currentLevel += attackStep;
-                if (currentLevel >= 1.0)
-                {
-                    currentLevel = 1.0;
-                    stage = Stage::decay;
-                }
+                if (currentLevel >= 1.0) { currentLevel = 1.0; stage = Stage::decay; }
                 break;
             case Stage::decay:
                 currentLevel -= decayStep;
@@ -116,16 +110,10 @@ void ADSRAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::Mi
                     stage = triggered ? Stage::sustain : Stage::release;
                 }
                 break;
-            case Stage::sustain:
-                currentLevel = sustain;
-                break;
+            case Stage::sustain: currentLevel = sustain; break;
             case Stage::release:
                 currentLevel -= releaseStep;
-                if (currentLevel <= 0.00001)
-                {
-                    currentLevel = 0.0;
-                    stage = Stage::idle;
-                }
+                if (currentLevel <= 0.00001) { currentLevel = 0.0; stage = Stage::idle; }
                 break;
         }
 

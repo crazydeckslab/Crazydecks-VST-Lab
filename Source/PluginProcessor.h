@@ -31,7 +31,6 @@ public:
     void setStateInformation(const void*, int) override;
 
     juce::AudioProcessorValueTreeState parameters;
-
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
 private:

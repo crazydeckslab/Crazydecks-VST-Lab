@@ -9,7 +9,6 @@ public:
     void paint(juce::Graphics&) override;
     void mouseDown(const juce::MouseEvent&) override;
     void mouseDrag(const juce::MouseEvent&) override;
-
 private:
     ADSRAudioProcessor& processor;
     enum Handle { none, attackHandle, decayHandle, releaseHandle };
@@ -27,16 +26,13 @@ public:
     explicit ADSRAudioProcessorEditor(ADSRAudioProcessor&);
     void paint(juce::Graphics&) override;
     void resized() override;
-
 private:
     ADSRAudioProcessor& processor;
     EnvelopeGraph graph;
-    juce::Slider attack, decay, sustain, release, threshold;
-    juce::Label title, subtitle;
+    juce::Slider attack, decay, sustain, release;
+    juce::Label title, subtitle, version;
     using Attachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    std::unique_ptr<Attachment> attackAttachment, decayAttachment, sustainAttachment,
-        releaseAttachment, thresholdAttachment;
-
+    std::unique_ptr<Attachment> attackAttachment, decayAttachment, sustainAttachment, releaseAttachment;
     void setupSlider(juce::Slider&, const juce::String&, bool percent = false);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ADSRAudioProcessorEditor)
 };
