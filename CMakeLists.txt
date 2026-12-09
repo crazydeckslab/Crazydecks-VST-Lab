@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.22)
-project(ADSR_Crazydecks_Lab VERSION 1.0.0)
+project(ADSR_Crazydecks_Lab VERSION 0.2.0)
 
-# Install JUCE, then configure with -DJUCE_DIR=/path/to/JUCE
+# JUCE must be available as a subdirectory named JUCE.
 add_subdirectory(JUCE)
 
 juce_add_plugin(ADSR
@@ -10,7 +10,7 @@ juce_add_plugin(ADSR
     PLUGIN_MANUFACTURER_CODE Ckdk
     PLUGIN_CODE Adsr
     FORMATS VST3
-    PRODUCT_NAME "ADSR"
+    PRODUCT_NAME "Crazydecks Lab ADSR v0.2.0"
     DESCRIPTION "Audio-triggered ADSR envelope effect"
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
