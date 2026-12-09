@@ -31,5 +31,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Crazydecks-ADSR-VST3
-          path: build/ADSR_artefacts/Release/VST3/ADSR.vst3
+          path: build/ADSR_artefacts/Release/VST3/*.vst3
           if-no-files-found: error
