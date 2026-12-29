@@ -72,7 +72,7 @@ ADSRAudioProcessorEditor::ADSRAudioProcessorEditor(ADSRAudioProcessor& p)
     setSize(650,500);
     title.setText("ADSR",juce::dontSendNotification); title.setFont(juce::Font(juce::FontOptions(28.0f,juce::Font::bold))); title.setColour(juce::Label::textColourId,juce::Colour(text));
     subtitle.setText("CRAZYDECKS LAB  /  AUDIO-TRIGGERED ENVELOPE",juce::dontSendNotification); subtitle.setFont(juce::Font(juce::FontOptions(11.0f))); subtitle.setColour(juce::Label::textColourId,juce::Colour(muted));
-    version.setText("v0.2.0",juce::dontSendNotification); version.setFont(juce::Font(juce::FontOptions(11.0f,juce::Font::bold))); version.setColour(juce::Label::textColourId,juce::Colour(accent)); version.setJustificationType(juce::Justification::centredRight);
+    version.setText("v0.3.0",juce::dontSendNotification); version.setFont(juce::Font(juce::FontOptions(11.0f,juce::Font::bold))); version.setColour(juce::Label::textColourId,juce::Colour(accent)); version.setJustificationType(juce::Justification::centredRight);
     addAndMakeVisible(title); addAndMakeVisible(subtitle); addAndMakeVisible(version); addAndMakeVisible(graph);
     setupSlider(attack,"ATTACK"); setupSlider(decay,"DECAY"); setupSlider(sustain,"SUSTAIN",true); setupSlider(release,"RELEASE");
     auto& state=processor.parameters;
