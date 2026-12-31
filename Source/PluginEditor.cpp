@@ -54,7 +54,8 @@ ADSRAudioProcessorEditor::ADSRAudioProcessorEditor(ADSRAudioProcessor& p):AudioP
  for(auto* l:{&inputLabel,&triggerLabel}){l->setFont(juce::Font(juce::FontOptions(10.0f,juce::Font::bold)));l->setColour(juce::Label::textColourId,muted);}
  inputLabel.setText("INPUT",juce::dontSendNotification);triggerLabel.setText("TRIGGER",juce::dontSendNotification);
  addAndMakeVisible(title);addAndMakeVisible(subtitle);addAndMakeVisible(version);addAndMakeVisible(graph);addAndMakeVisible(inputLabel);addAndMakeVisible(triggerLabel);
- setupSlider(attack,attackLabel,"ATTACK");setupSlider(decay,decayLabel,"DECAY");setupSlider(sustain,sustainLabel,"SUSTAIN");setupSlider(release,releaseLabel,"RELEASE");setupSlider(threshold,thresholdLabel,"THRESHOLD");\n threshold.setSliderStyle(juce::Slider::LinearHorizontal);threshold.setTextBoxStyle(juce::Slider::TextBoxRight,false,64,20);
+ setupSlider(attack,attackLabel,"ATTACK");setupSlider(decay,decayLabel,"DECAY");setupSlider(sustain,sustainLabel,"SUSTAIN");setupSlider(release,releaseLabel,"RELEASE");setupSlider(threshold,thresholdLabel,"THRESHOLD");
+ threshold.setSliderStyle(juce::Slider::LinearHorizontal);threshold.setTextBoxStyle(juce::Slider::TextBoxRight,false,64,20);
  auto& s=processor.parameters;attackAttachment=std::make_unique<Attachment>(s,"attack",attack);decayAttachment=std::make_unique<Attachment>(s,"decay",decay);sustainAttachment=std::make_unique<Attachment>(s,"sustain",sustain);releaseAttachment=std::make_unique<Attachment>(s,"release",release);thresholdAttachment=std::make_unique<Attachment>(s,"threshold",threshold);
  startTimerHz(30);
 }
