@@ -1,102 +1,84 @@
 #include "PluginEditor.h"
 
-namespace
-{
-    constexpr juce::uint32 bg = 0xff17191d;
-    constexpr juce::uint32 panel = 0xff22262c;
-    constexpr juce::uint32 accent = 0xffff8a35;
-    constexpr juce::uint32 text = 0xfff1eee9;
-    constexpr juce::uint32 muted = 0xff9ca3ad;
+namespace {
+const juce::Colour bg(0xff17191d), panel(0xff22262c), panel2(0xff292e35), accent(0xffff8a35), ink(0xfff1eee9), muted(0xff9ca3ad), grid(0xff343a43);
+}
+EnvelopeGraph::EnvelopeGraph(ADSRAudioProcessor& p):processor(p){}
+juce::Rectangle<float> EnvelopeGraph::plotArea() const { return getLocalBounds().toFloat().reduced(28.0f,34.0f); }
+juce::Point<float> EnvelopeGraph::attackPoint() const {
+ auto r=plotArea(); float a=processor.parameters.getRawParameterValue("attack")->load();
+ return {r.getX()+juce::jmap(a,1.0f,5000.0f,0.04f,0.35f)*r.getWidth(),r.getY()};
+}
+juce::Point<float> EnvelopeGraph::decayPoint() const {
+ auto r=plotArea(); float a=processor.parameters.getRawParameterValue("attack")->load(),d=processor.parameters.getRawParameterValue("decay")->load();
+ float x=juce::jmap(a+d,2.0f,10000.0f,0.08f,0.72f),s=processor.parameters.getRawParameterValue("sustain")->load()*0.01f;
+ return {r.getX()+x*r.getWidth(),r.getBottom()-s*r.getHeight()};
+}
+juce::Point<float> EnvelopeGraph::releasePoint() const {
+ auto r=plotArea(); float rel=processor.parameters.getRawParameterValue("release")->load();
+ return {r.getX()+juce::jmap(rel,1.0f,5000.0f,0.78f,0.98f)*r.getWidth(),r.getBottom()};
+}
+void EnvelopeGraph::setParam(const char* id,float value) {
+ if(auto* p=processor.parameters.getParameter(id)){auto range=processor.parameters.getParameterRange(id);p->beginChangeGesture();p->setValueNotifyingHost(range.convertTo0to1(value));p->endChangeGesture();}
+}
+void EnvelopeGraph::paint(juce::Graphics& g) {
+ auto bounds=getLocalBounds().toFloat(); g.setColour(panel);g.fillRoundedRectangle(bounds,12.0f);
+ auto r=plotArea();g.setColour(grid);
+ for(int i=0;i<=4;++i)g.drawHorizontalLine((int)(r.getY()+r.getHeight()*i/4.0f),r.getX(),r.getRight());
+ for(int i=0;i<=8;++i)g.drawVerticalLine((int)(r.getX()+r.getWidth()*i/8.0f),r.getY(),r.getBottom());
+ g.setColour(muted);g.setFont(10.0f);g.drawText("AMPLITUDE",8,5,85,16,juce::Justification::left);
+ auto a=attackPoint(),d=decayPoint(),rel=releasePoint();juce::Path p;p.startNewSubPath(r.getX(),r.getBottom());p.lineTo(a);p.lineTo(d);p.lineTo(rel);p.lineTo(r.getRight(),r.getBottom());
+ auto fill=p;fill.lineTo(r.getX(),r.getBottom());g.setColour(accent.withAlpha(0.13f));g.fillPath(fill);g.setColour(accent);g.strokePath(p,juce::PathStrokeType(2.8f));
+ for(auto q:{a,d,rel}){g.setColour(ink);g.fillEllipse(q.x-5,q.y-5,10,10);g.setColour(accent);g.drawEllipse(q.x-5,q.y-5,10,10,2.0f);}
+ const char* names[]={"A","D","S","R"};auto pts[]={a,d,d,rel};
+ g.setColour(muted);g.setFont(10.0f);for(int i=0;i<4;++i)g.drawText(names[i],(int)pts[i].x-10,(int)r.getBottom()+8,20,14,juce::Justification::centred);
+}
+void EnvelopeGraph::mouseDown(const juce::MouseEvent& e) {
+ auto p=e.position;auto near=[p](juce::Point<float> q){return p.getDistanceFrom(q)<20.0f;};
+ if(near(attackPoint()))selected=attackHandle;else if(near(decayPoint()))selected=decayHandle;else if(near(releasePoint()))selected=releaseHandle;else selected=none;
+}
+void EnvelopeGraph::mouseDrag(const juce::MouseEvent& e) {
+ if(selected==none)return;auto r=plotArea();float x=juce::jlimit(0.0f,1.0f,(e.position.x-r.getX())/r.getWidth());
+ float y=juce::jlimit(0.0f,1.0f,1.0f-(e.position.y-r.getY())/r.getHeight());
+ if(selected==attackHandle)setParam("attack",juce::jmap(juce::jlimit(0.04f,0.35f,x),0.04f,0.35f,1.0f,5000.0f));
+ else if(selected==decayHandle){float a=processor.parameters.getRawParameterValue("attack")->load();float total=juce::jmap(juce::jlimit(0.08f,0.72f,x),0.08f,0.72f,2.0f,10000.0f);setParam("decay",juce::jlimit(1.0f,5000.0f,total-a));setParam("sustain",y*100.0f);}
+ else setParam("release",juce::jmap(juce::jlimit(0.78f,0.98f,x),0.78f,0.98f,1.0f,5000.0f));
+ repaint();
 }
 
-EnvelopeGraph::EnvelopeGraph(ADSRAudioProcessor& p) : processor(p) {}
-juce::Rectangle<float> EnvelopeGraph::plotArea() const { return getLocalBounds().toFloat().reduced(28.0f, 22.0f); }
-juce::Point<float> EnvelopeGraph::attackPoint() const
-{
-    auto r = plotArea(); const float a = processor.parameters.getRawParameterValue("attack")->load();
-    return {r.getX() + juce::jmap(a, 1.0f, 5000.0f, 0.02f, 0.42f) * r.getWidth(), r.getY()};
+ADSRAudioProcessorEditor::ADSRAudioProcessorEditor(ADSRAudioProcessor& p):AudioProcessorEditor(&p),processor(p),graph(p) {
+ setSize(700,570);setResizable(true,true);setResizeLimits(620,520,900,760);
+ title.setText("ADSR",juce::dontSendNotification);title.setFont(juce::Font(juce::FontOptions(29.0f,juce::Font::bold)));title.setColour(juce::Label::textColourId,ink);
+ subtitle.setText("CRAZYDECKS LAB  /  SAMPLE ENVELOPE SHAPER",juce::dontSendNotification);subtitle.setFont(juce::Font(juce::FontOptions(11.0f)));subtitle.setColour(juce::Label::textColourId,muted);
+ version.setText("v0.4.0",juce::dontSendNotification);version.setFont(juce::Font(juce::FontOptions(12.0f,juce::Font::bold)));version.setColour(juce::Label::textColourId,accent);version.setJustificationType(juce::Justification::centredRight);
+ for(auto* l:{&inputLabel,&triggerLabel}){l->setFont(juce::Font(juce::FontOptions(10.0f,juce::Font::bold)));l->setColour(juce::Label::textColourId,muted);}
+ inputLabel.setText("INPUT",juce::dontSendNotification);triggerLabel.setText("TRIGGER",juce::dontSendNotification);
+ for(auto* c:{static_cast<juce::Component*>(&title),&subtitle,&version,&graph,&inputLabel,&triggerLabel})addAndMakeVisible(c);
+ setupSlider(attack,attackLabel,"ATTACK");setupSlider(decay,decayLabel,"DECAY");setupSlider(sustain,sustainLabel,"SUSTAIN");setupSlider(release,releaseLabel,"RELEASE");setupSlider(threshold,thresholdLabel,"THRESHOLD");
+ auto& s=processor.parameters;attackAttachment=std::make_unique<Attachment>(s,"attack",attack);decayAttachment=std::make_unique<Attachment>(s,"decay",decay);sustainAttachment=std::make_unique<Attachment>(s,"sustain",sustain);releaseAttachment=std::make_unique<Attachment>(s,"release",release);thresholdAttachment=std::make_unique<Attachment>(s,"threshold",threshold);
+ startTimerHz(30);
 }
-juce::Point<float> EnvelopeGraph::decayPoint() const
-{
-    auto r = plotArea(); const float a = processor.parameters.getRawParameterValue("attack")->load();
-    const float d = processor.parameters.getRawParameterValue("decay")->load();
-    const float x = juce::jmap(a + d, 2.0f, 10000.0f, 0.04f, 0.68f);
-    const float s = processor.parameters.getRawParameterValue("sustain")->load() * 0.01f;
-    return {r.getX() + x * r.getWidth(), r.getBottom() - s * r.getHeight()};
+void ADSRAudioProcessorEditor::setupSlider(juce::Slider& s,juce::Label& l,const juce::String& name) {
+ l.setText(name,juce::dontSendNotification);l.setJustificationType(juce::Justification::centred);l.setFont(juce::Font(juce::FontOptions(10.0f,juce::Font::bold)));l.setColour(juce::Label::textColourId,muted);addAndMakeVisible(l);
+ s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);s.setTextBoxStyle(juce::Slider::TextBoxBelow,false,86,20);
+ s.setColour(juce::Slider::rotarySliderFillColourId,accent);s.setColour(juce::Slider::rotarySliderOutlineColourId,grid);s.setColour(juce::Slider::thumbColourId,ink);
+ s.setColour(juce::Slider::textBoxTextColourId,ink);s.setColour(juce::Slider::textBoxBackgroundColourId,panel2);s.setColour(juce::Slider::textBoxOutlineColourId,panel2);addAndMakeVisible(s);
 }
-juce::Point<float> EnvelopeGraph::releasePoint() const
-{
-    auto r = plotArea(); const float rel = processor.parameters.getRawParameterValue("release")->load();
-    return {r.getRight() - juce::jmap(rel, 1.0f, 5000.0f, 0.03f, 0.38f) * r.getWidth(), r.getBottom()};
+void ADSRAudioProcessorEditor::paint(juce::Graphics& g) {
+ g.fillAll(bg);g.setColour(accent);g.fillRoundedRectangle(24.0f,73.0f,46.0f,3.0f,1.5f);
+ g.setColour(panel);g.fillRoundedRectangle(meterBounds.toFloat(),5.0f);
+ auto inner=meterBounds.reduced(2);float level=juce::jlimit(0.0f,1.0f,processor.getInputLevel());
+ g.setColour(accent);g.fillRoundedRectangle((float)inner.getX(),(float)inner.getY(),inner.getWidth()*level,(float)inner.getHeight(),3.0f);
+ const bool active=processor.getTriggerActivity()>0.05f;g.setColour(active?accent:panel2);g.fillEllipse((float)getWidth()-48.0f,46.0f,10.0f,10.0f);
+ g.setColour(muted);g.setFont(10.0f);g.drawText(active?"HIT":"READY",getWidth()-91,43,38,16,juce::Justification::right);
 }
-void EnvelopeGraph::setParam(const char* id, float value)
-{
-    if (auto* p = processor.parameters.getParameter(id))
-    {
-        const auto range = processor.parameters.getParameterRange(id);
-        p->beginChangeGesture(); p->setValueNotifyingHost(range.convertTo0to1(value)); p->endChangeGesture();
-    }
-}
-void EnvelopeGraph::paint(juce::Graphics& g)
-{
-    auto r = getLocalBounds().toFloat(); g.setColour(juce::Colour(panel)); g.fillRoundedRectangle(r, 12.0f);
-    auto plot = plotArea(); g.setColour(juce::Colour(0xff343a43));
-    for (int i=0;i<=4;++i) g.drawHorizontalLine((int)(plot.getY()+plot.getHeight()*i/4.0f),plot.getX(),plot.getRight());
-    for (int i=0;i<=8;++i) g.drawVerticalLine((int)(plot.getX()+plot.getWidth()*i/8.0f),plot.getY(),plot.getBottom());
-    auto a=attackPoint(), d=decayPoint(), rel=releasePoint(); juce::Path path;
-    path.startNewSubPath(plot.getX(),plot.getBottom()); path.lineTo(a); path.lineTo(d); path.lineTo(rel); path.lineTo(plot.getRight(),plot.getBottom());
-    g.setColour(juce::Colour(accent).withAlpha(0.16f)); auto fill=path; fill.lineTo(plot.getX(),plot.getBottom()); g.fillPath(fill);
-    g.setColour(juce::Colour(accent)); g.strokePath(path,juce::PathStrokeType(3.0f));
-    for (auto point : {a,d,rel}) { g.setColour(juce::Colour(text)); g.fillEllipse(point.x-6,point.y-6,12,12); g.setColour(juce::Colour(accent)); g.drawEllipse(point.x-6,point.y-6,12,12,2); }
-    g.setColour(juce::Colour(muted)); g.setFont(11.0f); g.drawText("DRAG THE POINTS TO SHAPE THE ENVELOPE",getLocalBounds().removeFromTop(20),juce::Justification::centred,false);
-}
-void EnvelopeGraph::mouseDown(const juce::MouseEvent& e)
-{
-    auto p=e.position; auto near=[p](juce::Point<float> q){return p.getDistanceFrom(q)<22.0f;};
-    if(near(attackPoint())) selected=attackHandle; else if(near(decayPoint())) selected=decayHandle; else if(near(releasePoint())) selected=releaseHandle; else selected=none;
-}
-void EnvelopeGraph::mouseDrag(const juce::MouseEvent& e)
-{
-    if(selected==none)return; auto r=plotArea();
-    const float x=juce::jlimit(0.0f,1.0f,(e.position.x-r.getX())/r.getWidth());
-    const float y=juce::jlimit(0.0f,1.0f,1.0f-(e.position.y-r.getY())/r.getHeight());
-    if(selected==attackHandle) setParam("attack",juce::jmap(juce::jlimit(0.02f,0.42f,x),0.02f,0.42f,1.0f,5000.0f));
-    else if(selected==decayHandle) { const float a=processor.parameters.getRawParameterValue("attack")->load(); const float total=juce::jmap(juce::jlimit(0.04f,0.68f,x),0.04f,0.68f,2.0f,10000.0f); setParam("decay",juce::jlimit(1.0f,5000.0f,total-a)); setParam("sustain",y*100.0f); }
-    else if(selected==releaseHandle) setParam("release",juce::jmap(juce::jlimit(0.03f,0.38f,1.0f-x),0.03f,0.38f,1.0f,5000.0f));
-    repaint();
-}
-
-ADSRAudioProcessorEditor::ADSRAudioProcessorEditor(ADSRAudioProcessor& p)
-    : AudioProcessorEditor(&p), processor(p), graph(p)
-{
-    setSize(650,500);
-    title.setText("ADSR",juce::dontSendNotification); title.setFont(juce::Font(juce::FontOptions(28.0f,juce::Font::bold))); title.setColour(juce::Label::textColourId,juce::Colour(text));
-    subtitle.setText("CRAZYDECKS LAB  /  AUDIO-TRIGGERED ENVELOPE",juce::dontSendNotification); subtitle.setFont(juce::Font(juce::FontOptions(11.0f))); subtitle.setColour(juce::Label::textColourId,juce::Colour(muted));
-    version.setText("v0.3.0",juce::dontSendNotification); version.setFont(juce::Font(juce::FontOptions(11.0f,juce::Font::bold))); version.setColour(juce::Label::textColourId,juce::Colour(accent)); version.setJustificationType(juce::Justification::centredRight);
-    addAndMakeVisible(title); addAndMakeVisible(subtitle); addAndMakeVisible(version); addAndMakeVisible(graph);
-    setupSlider(attack,"ATTACK"); setupSlider(decay,"DECAY"); setupSlider(sustain,"SUSTAIN",true); setupSlider(release,"RELEASE");
-    auto& state=processor.parameters;
-    attackAttachment=std::make_unique<Attachment>(state,"attack",attack); decayAttachment=std::make_unique<Attachment>(state,"decay",decay);
-    sustainAttachment=std::make_unique<Attachment>(state,"sustain",sustain); releaseAttachment=std::make_unique<Attachment>(state,"release",release);
-}
-void ADSRAudioProcessorEditor::setupSlider(juce::Slider& s,const juce::String& name,bool percent)
-{
-    s.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); s.setTextBoxStyle(juce::Slider::TextBoxBelow,false,82,20);
-    s.setColour(juce::Slider::rotarySliderFillColourId,juce::Colour(accent)); s.setColour(juce::Slider::textBoxTextColourId,juce::Colour(text));
-    s.setColour(juce::Slider::textBoxBackgroundColourId,juce::Colour(panel)); s.setColour(juce::Slider::textBoxOutlineColourId,juce::Colour(panel)); addAndMakeVisible(s);
-    auto* label=new juce::Label(); label->setText(name,juce::dontSendNotification); label->setJustificationType(juce::Justification::centred); label->setColour(juce::Label::textColourId,juce::Colour(muted)); label->setFont(juce::Font(juce::FontOptions(10.0f,juce::Font::bold))); addAndMakeVisible(label);
-    s.getProperties().set("caption",name); juce::ignoreUnused(percent);
-}
-void ADSRAudioProcessorEditor::paint(juce::Graphics& g)
-{
-    g.fillAll(juce::Colour(bg)); g.setColour(juce::Colour(accent)); g.fillRect(24,76,44,3);
-    const juce::Slider* knobs[]={&attack,&decay,&sustain,&release}; const char* letters[]={"A","D","S","R"};
-    g.setColour(juce::Colour(text)); g.setFont(juce::Font(juce::FontOptions(15.0f,juce::Font::bold)));
-    for(int i=0;i<4;++i){ auto b=knobs[i]->getBounds(); auto dial=b.withHeight(b.getHeight()-20).toFloat(); g.drawText(letters[i],dial,juce::Justification::centred,false); }
-}
-void ADSRAudioProcessorEditor::resized()
-{
-    title.setBounds(24,12,180,38); subtitle.setBounds(26,48,400,20); version.setBounds(getWidth()-100,20,76,24); graph.setBounds(24,82,getWidth()-48,245);
-    const int y=350; const int w=(getWidth()-48)/4; juce::Slider* sliders[]={&attack,&decay,&sustain,&release};
-    for(int i=0;i<4;++i) sliders[i]->setBounds(24+i*w,y,w,130);
+void ADSRAudioProcessorEditor::timerCallback(){repaint();}
+void ADSRAudioProcessorEditor::resized() {
+ auto w=getWidth();title.setBounds(24,12,180,38);subtitle.setBounds(26,48,430,18);version.setBounds(w-110,16,80,24);
+ inputLabel.setBounds(24,79,48,16);meterBounds={76,82,w-170,12};triggerLabel.setBounds(w-83,79,60,16);
+ graph.setBounds(24,108,w-48,245);
+ juce::Slider* sliders[]={&attack,&decay,&sustain,&release};juce::Label* labels[]={&attackLabel,&decayLabel,&sustainLabel,&releaseLabel};
+ const int areaW=w-48,slot=areaW/4,top=370;
+ for(int i=0;i<4;++i){int x=24+i*slot;labels[i]->setBounds(x,top,slot,18);sliders[i]->setBounds(x+4,top+18,slot-8,150);}
+ thresholdLabel.setBounds(24,540,w-48,16);threshold.setBounds(24,555,w-48,0);
 }
