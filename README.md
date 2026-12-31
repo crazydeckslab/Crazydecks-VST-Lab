@@ -1,13 +1,14 @@
-# Crazydecks Lab ADSR v0.2.0
+# Crazydecks Lab ADSR v0.4.0
 
-Source project for the Crazydecks Lab ADSR audio-triggered envelope effect.
+Sample-focused audio-triggered ADSR envelope shaper (VST3).
 
-## v0.2.0 changes
-- Preserves the existing dark charcoal / orange interface and envelope graph concept.
-- Four exposed rotary controls only: Attack (A), Decay (D), Sustain (S), Release (R).
-- A/D/S/R letter marks are drawn centered over the knob area.
-- Version label `v0.2.0` added to the GUI and project version.
-- Trigger threshold remains an internal parameter; its fifth control is removed from the editor.
+## v0.4.0 — Sample Specialist
+- Audio-triggered envelope: incoming audio crosses the adjustable threshold to start the ADSR.
+- Adjustable trigger threshold control (-60 dB to 0 dB).
+- Input level meter and trigger activity indicator.
+- Interactive envelope graph for Attack, Decay/Sustain, and Release.
+- Dark charcoal interface with burnt-orange accents.
+- Stereo and mono audio support.
 
 ## Build
-This is a JUCE CMake project. Place a JUCE checkout in a folder named `JUCE` beside `CMakeLists.txt`, then configure/build for x64 with CMake and Visual Studio. The build workflow from the repository may also be used.
+This is a JUCE CMake project. The GitHub Actions workflow builds the x64 VST3 on Windows and publishes it as a workflow artifact.
