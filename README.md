@@ -12,3 +12,5 @@ Sample-focused audio-triggered ADSR envelope shaper (VST3).
 
 ## Build
 This is a JUCE CMake project. The GitHub Actions workflow builds the x64 VST3 on Windows and publishes it as a workflow artifact.
+
+Build status: see the Actions tab for the v0.4.0 sample-specialist branch.
