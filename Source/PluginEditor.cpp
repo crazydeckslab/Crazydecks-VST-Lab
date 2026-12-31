@@ -47,14 +47,14 @@ void EnvelopeGraph::mouseDrag(const juce::MouseEvent& e) {
 }
 
 ADSRAudioProcessorEditor::ADSRAudioProcessorEditor(ADSRAudioProcessor& p):AudioProcessorEditor(&p),processor(p),graph(p) {
- setSize(700,570);setResizable(true,true);setResizeLimits(620,520,900,760);
+ setSize(700,620);setResizable(true,true);setResizeLimits(620,600,900,800);
  title.setText("ADSR",juce::dontSendNotification);title.setFont(juce::Font(juce::FontOptions(29.0f,juce::Font::bold)));title.setColour(juce::Label::textColourId,ink);
  subtitle.setText("CRAZYDECKS LAB  /  SAMPLE ENVELOPE SHAPER",juce::dontSendNotification);subtitle.setFont(juce::Font(juce::FontOptions(11.0f)));subtitle.setColour(juce::Label::textColourId,muted);
  version.setText("v0.4.0",juce::dontSendNotification);version.setFont(juce::Font(juce::FontOptions(12.0f,juce::Font::bold)));version.setColour(juce::Label::textColourId,accent);version.setJustificationType(juce::Justification::centredRight);
  for(auto* l:{&inputLabel,&triggerLabel}){l->setFont(juce::Font(juce::FontOptions(10.0f,juce::Font::bold)));l->setColour(juce::Label::textColourId,muted);}
  inputLabel.setText("INPUT",juce::dontSendNotification);triggerLabel.setText("TRIGGER",juce::dontSendNotification);
  for(auto* c:{static_cast<juce::Component*>(&title),&subtitle,&version,&graph,&inputLabel,&triggerLabel})addAndMakeVisible(c);
- setupSlider(attack,attackLabel,"ATTACK");setupSlider(decay,decayLabel,"DECAY");setupSlider(sustain,sustainLabel,"SUSTAIN");setupSlider(release,releaseLabel,"RELEASE");setupSlider(threshold,thresholdLabel,"THRESHOLD");
+ setupSlider(attack,attackLabel,"ATTACK");setupSlider(decay,decayLabel,"DECAY");setupSlider(sustain,sustainLabel,"SUSTAIN");setupSlider(release,releaseLabel,"RELEASE");setupSlider(threshold,thresholdLabel,"THRESHOLD");\n threshold.setSliderStyle(juce::Slider::LinearHorizontal);threshold.setTextBoxStyle(juce::Slider::TextBoxRight,false,64,20);
  auto& s=processor.parameters;attackAttachment=std::make_unique<Attachment>(s,"attack",attack);decayAttachment=std::make_unique<Attachment>(s,"decay",decay);sustainAttachment=std::make_unique<Attachment>(s,"sustain",sustain);releaseAttachment=std::make_unique<Attachment>(s,"release",release);thresholdAttachment=std::make_unique<Attachment>(s,"threshold",threshold);
  startTimerHz(30);
 }
@@ -80,5 +80,5 @@ void ADSRAudioProcessorEditor::resized() {
  juce::Slider* sliders[]={&attack,&decay,&sustain,&release};juce::Label* labels[]={&attackLabel,&decayLabel,&sustainLabel,&releaseLabel};
  const int areaW=w-48,slot=areaW/4,top=370;
  for(int i=0;i<4;++i){int x=24+i*slot;labels[i]->setBounds(x,top,slot,18);sliders[i]->setBounds(x+4,top+18,slot-8,150);}
- thresholdLabel.setBounds(24,540,w-48,16);threshold.setBounds(24,555,w-48,0);
+ thresholdLabel.setBounds(24,535,100,16);threshold.setBounds(120,532,w-144,34);
 }
