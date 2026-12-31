@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - adsr-v0.4.0-sample-specialist
 
 jobs:
   build:
