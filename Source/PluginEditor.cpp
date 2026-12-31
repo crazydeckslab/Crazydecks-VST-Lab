@@ -30,7 +30,7 @@ void EnvelopeGraph::paint(juce::Graphics& g) {
  auto a=attackPoint(),d=decayPoint(),rel=releasePoint();juce::Path p;p.startNewSubPath(r.getX(),r.getBottom());p.lineTo(a);p.lineTo(d);p.lineTo(rel);p.lineTo(r.getRight(),r.getBottom());
  auto fill=p;fill.lineTo(r.getX(),r.getBottom());g.setColour(accent.withAlpha(0.13f));g.fillPath(fill);g.setColour(accent);g.strokePath(p,juce::PathStrokeType(2.8f));
  for(auto q:{a,d,rel}){g.setColour(ink);g.fillEllipse(q.x-5,q.y-5,10,10);g.setColour(accent);g.drawEllipse(q.x-5,q.y-5,10,10,2.0f);}
- const char* names[]={"A","D","S","R"};auto pts[]={a,d,d,rel};
+ const char* names[]={"A","D","S","R"};juce::Point<float> pts[]={a,d,d,rel};
  g.setColour(muted);g.setFont(10.0f);for(int i=0;i<4;++i)g.drawText(names[i],(int)pts[i].x-10,(int)r.getBottom()+8,20,14,juce::Justification::centred);
 }
 void EnvelopeGraph::mouseDown(const juce::MouseEvent& e) {
